@@ -1,0 +1,200 @@
+Printed by the profiler for three real programs on a Tesla T4, 2026-12-22
+
+#### fluid_naive
+version=cuda_naive nx=1600 ny=400 steps=2000 seconds=0.8542 mlups=1498.4
+Tesla T4: 882 ms, busy 98% of the time, 6,000 kernel launches
+
+ 49% collide_kernel   2,000 x 210 µs   Limited by the speed of the GPU's memory
+ 48% stream_kernel    2,000 x 204 µs   Limited by the speed of the GPU's memory
+  3% boundary_kernel  2,000 x 11.2 µs  Too few blocks: most of the GPU has nothing to do
+
+Note: The GPU lowers its clock. It runs at 82% of its highest speed because of its power limit. Expect timings to vary. Compare versions in the same session, one after the other.
+
+Fix first (about how much of the whole run this costs):
+  2% boundary_kernel: Too few blocks: most of the GPU has nothing to do
+     On average, a processor worked for 9% of the kernel's time. The launch has 4 blocks for 40 processors.
+     Split the work into more, smaller blocks.
+
+#### fluid_fused_aos
+version=cuda_fused_aos nx=1600 ny=400 steps=2000 seconds=0.7625 mlups=1678.8
+Tesla T4: 789 ms, busy 98% of the time, 2,000 kernel launches
+
+100% fused_kernel  2,000 x 380 µs   Many small loads: the same data is fetched again and again
+
+Note: The GPU lowers its clock. It runs at 72% of its highest speed because of its power limit. Expect timings to vary. Compare versions in the same session, one after the other.
+
+#### fluid_fused
+version=cuda_fused nx=1600 ny=400 steps=2000 seconds=0.4290 mlups=2983.9
+Tesla T4: 456 ms, busy 97% of the time, 2,000 kernel launches
+
+100% fused_kernel  2,000 x 213 µs   Limited by the speed of the GPU's memory
+
+Note: The GPU lowers its clock. It runs at 84% of its highest speed because of its power limit. Expect timings to vary. Compare versions in the same session, one after the other.
+
+#### fluid_twostep
+version=cuda_twostep nx=1600 ny=400 steps=2000 seconds=0.2740 mlups=4671.3
+Tesla T4: 300 ms, busy 96% of the time, 1,000 kernel launches
+
+100% twostep_kernel  1,000 x 273 µs   Limited by the speed of the GPU's memory
+
+Note: The GPU lowers its clock. It runs at 79% of its highest speed because of its power limit. Expect timings to vary. Compare versions in the same session, one after the other.
+
+#### llm_first
+60 tokens in 2.7 s, loading included
+Tesla T4: 677 ms, busy 90% of the time, 34,953 kernel launches
+
+ 40% matmul (768 threads)              5,400 x 36.2 µs  Too few blocks: most of the GPU has nothing to do
+ 20% matmul (1,536 threads)            3,600 x 27.6 µs  Too few blocks: most of the GPU has nothing to do
+ 16% matmul (256 threads)              3,600 x 21.9 µs  Too few blocks: most of the GPU has nothing to do
+  6% matmul (49,152 threads)              61 x 477 µs   Limited by the speed of the GPU's memory
+  4% rms_norm (64 threads)             3,660 x 5.38 µs  Too short: starting it takes about as long as running it
+  4% attention_scores (609 threads)    1,350 x 14.2 µs  Too few blocks: most of the GPU has nothing to do
+  2% attention_mix (768 threads)       1,800 x 4.19 µs  Too short: starting it takes about as long as running it
+  1% attention_scores (256 threads)      450 x 12.2 µs  Too few blocks: most of the GPU has nothing to do
+  1% add (768 threads)                 3,600 x 1.49 µs  Too short: starting it takes about as long as running it
+  1% append_to_cache (256 threads)     3,600 x 1.46 µs  Too short: starting it takes about as long as running it
+  1% softmax (576 threads)             1,800 x 2.32 µs  Too short: starting it takes about as long as running it
+  1% matmul (7,680 threads)               90 x 46.3 µs  Too few blocks: most of the GPU has nothing to do
+  1% matmul (19,968 threads)              60 x 54.1 µs  Limited by the first cache and shared memory
+  1% apply_rope (512 threads)          1,800 x 1.79 µs  Too short: starting it takes about as long as running it
+  1% apply_gate (1,536 threads)        1,800 x 1.78 µs  Too short: starting it takes about as long as running it
+  1% apply_rope (256 threads)          1,800 x 1.58 µs  Too short: starting it takes about as long as running it
+  0% matmul (2,560 threads)               60 x 27.7 µs  Too few blocks: most of the GPU has nothing to do
+  0% rms_norm (832 threads)               61 x 6.83 µs  Too short: starting it takes about as long as running it
+  0% attention_scores (1,536 threads)     30 x 9.45 µs  Too few blocks: most of the GPU has nothing to do
+  0% embed (768 threads)                  60 x 2.79 µs  Too short: starting it takes about as long as running it
+     and 8 more
+
+Fix first (about how much of the whole run this costs):
+ 27% matmul (768 threads): Too few blocks: most of the GPU has nothing to do
+     On average, a processor worked for 6% of the kernel's time. The launch has 3 blocks for 40 processors.
+     Split the work into more, smaller blocks.
+ 17% Copies between CPU and GPU use ordinary memory
+     125 copies take 17% of the time.
+     Use pinned memory (cudaMallocHost). The driver then does not have to copy everything twice.
+ 13% matmul (1,536 threads): Too few blocks: most of the GPU has nothing to do
+     On average, a processor worked for 12% of the kernel's time. The launch has 6 blocks for 40 processors.
+     Split the work into more, smaller blocks.
+ 11% matmul (256 threads): Too few blocks: most of the GPU has nothing to do
+     On average, a processor worked for 2% of the kernel's time. The launch has 1 block for 40 processors.
+     Split the work into more, smaller blocks.
+ 10% The GPU has nothing to do 10% of the time
+     50% of that time goes to the program's own code on the CPU.
+     Prepare the next work while the GPU is still busy, or move this work to the GPU.
+
+#### llm_fast
+Gravity is a fundamental force of nature that attracts objects with mass towards each other. It is a result of the interaction between mass, energy, and space itself. In the context of the universe, gravity is a result of the curvature of spacetime caused by the presence of mass and energy.
+
+60 tokens in 1.9 s, loading included
+Tesla T4: 176 ms, busy 92% of the time, 333 kernel launches
+
+ 95% compute_token<Int8>                      60 x 2.1 ms   Threads wait for each other
+  2% matmul_few<Int8, 8> (11,264 threads)     90 x 34.9 µs  Many small loads: the same data is fetched again and again
+  2% matmul_few<Int8, 8> (49,152 threads)     30 x 71.2 µs  Many small loads: the same data is fetched again and again
+  0% rms_norm                                 61 x 6.77 µs  Too short: starting it takes about as long as running it
+  0% attention_joined<3>                      30 x 12.7 µs  Threads of a warp do different things
+  0% matmul_few<Int8, 1>                       1 x 125 µs   Scattered memory access: most of what is fetched is never used
+  0% rotate_and_store                         30 x 3.37 µs  Too short: starting it takes about as long as running it
+  0% join_gate                                30 x 2.65 µs  Too short: starting it takes about as long as running it
+  0% embed_packed<Int8>                        1 x 4.03 µs  Too short: starting it takes about as long as running it
+
+Note: The GPU lowers its clock. It runs at 60% of its highest speed because of its power limit. Expect timings to vary. Compare versions in the same session, one after the other.
+
+Fix first (about how much of the whole run this costs):
+ 42% compute_token<Int8>: Threads wait for each other
+     58% of the time, a warp is waiting at a barrier.
+     Use fewer __syncthreads(), or give the threads of a block equal work between them.
+ 16% Copies between CPU and GPU use ordinary memory
+     128 copies take 16% of the time.
+     Use pinned memory (cudaMallocHost). The driver then does not have to copy everything twice.
+
+#### compiler
+
+[60 tokens, 280 per second]
+Tesla T4: 299 ms, busy 72% of the time, 23,760 kernel launches
+
+ 19% matmul_silu_matmul_mul                1,800 x 17.2 µs  Limited by the speed of the GPU's memory
+ 13% matmul_add_2                          1,800 x 12.2 µs  Too few blocks: most of the GPU has nothing to do
+  9% matmul_add_3                          1,740 x 8.69 µs  Too few blocks: most of the GPU has nothing to do
+  8% matmul_4                                 60 x 220 µs   Limited by the speed of the GPU's memory
+  7% matmul                                1,800 x 6.55 µs  Too short: starting it takes about as long as running it
+  6% matmul_2                              1,800 x 5.84 µs  Too short: starting it takes about as long as running it
+  6% matmul_write_values                   1,800 x 5.83 µs  Too short: starting it takes about as long as running it
+  5% mul_mean_etc_mul_3 (256 threads)      1,711 x 4.91 µs  Too short: starting it takes about as long as running it
+  5% mul_mean_etc_mul_2 (256 threads)      1,770 x 4.74 µs  Too short: starting it takes about as long as running it
+  4% matmul_3                              1,800 x 3.48 µs  Too short: starting it takes about as long as running it
+  3% softmax (288 threads)                 1,500 x 3.75 µs  Too short: starting it takes about as long as running it
+  2% matmul_mul_where (5,069 threads)      1,200 x 3.11 µs  Too short: starting it takes about as long as running it
+  2% mul_sub_etc_write_keys (256 threads)  1,770 x 2.1 µs   Too short: starting it takes about as long as running it
+  2% mul_sub_mul_add (768 threads)         1,770 x 1.85 µs  Too short: starting it takes about as long as running it
+  1% matmul_mul_where (2,304 threads)        600 x 3.66 µs  Too short: starting it takes about as long as running it
+  1% matmul_silu_matmul_mul_x16               30 x 44.6 µs  No single reason stands out
+  1% matmul_add_x16_2                         30 x 44.5 µs  Too few blocks: most of the GPU has nothing to do
+  1% softmax (576 threads)                   270 x 3.66 µs  Too short: starting it takes about as long as running it
+  0% matmul_add_x16_3                         29 x 25.7 µs  Too few blocks: most of the GPU has nothing to do
+  0% matmul_x16                               30 x 23 µs    Too few blocks: most of the GPU has nothing to do
+     and 15 more
+
+Fix first (about how much of the whole run this costs):
+ 28% The GPU has nothing to do 28% of the time
+     50% of that time goes to copying.
+     Copy less often and more at once, and use pinned memory (cudaMallocHost).
+ 16% Copies between CPU and GPU use ordinary memory
+     395 copies take 16% of the time.
+     Use pinned memory (cudaMallocHost). The driver then does not have to copy everything twice.
+  4% matmul_add_2: Too few blocks: most of the GPU has nothing to do
+     On average, a processor worked for 43% of the kernel's time. The launch has 18 blocks for 40 processors.
+     Split the work into more, smaller blocks.
+  3% matmul_add_3: Too few blocks: most of the GPU has nothing to do
+     On average, a processor worked for 45% of the kernel's time. The launch has 18 blocks for 40 processors.
+     Split the work into more, smaller blocks.
+
+#### compiler_one
+[compiled into 392 kernels in 6.4 s]
+
+Gravity is a fundamental force of nature that attracts objects with mass towards each other. It is a result of the interaction between mass, energy, and space itself. In the context of the universe, gravity is a result of the curvature of spacetime caused by the presence of mass and energy.
+
+[60 tokens, 332 per second]
+Tesla T4: 275 ms, busy 77% of the time, 691 kernel launches
+
+ 95% all_kernels                    59 x 2.59 ms  Waiting for single answers from memory, while the memory itself has time
+  1% matmul_silu_matmul_mul_x16     30 x 43.2 µs  No single reason stands out
+  1% matmul_add_x16_2               30 x 43.1 µs  Too few blocks: most of the GPU has nothing to do
+  0% matmul_add_x16_3               29 x 24.9 µs  Too few blocks: most of the GPU has nothing to do
+  0% matmul_x16                     30 x 22 µs    Too few blocks: most of the GPU has nothing to do
+  0% matmul_x16_2                   30 x 21.1 µs  Too few blocks: most of the GPU has nothing to do
+  0% matmul_write_values_x16        30 x 20.7 µs  Too few blocks: most of the GPU has nothing to do
+  0% matmul_x16_3                   30 x 9.69 µs  Too few blocks: most of the GPU has nothing to do
+  0% matmul_silu_matmul_mul         30 x 9.31 µs  Limited by the speed of the GPU's memory
+  0% matmul_add_2                   30 x 8.57 µs  Too few blocks: most of the GPU has nothing to do
+  0% matmul_4                        1 x 221 µs   Limited by the speed of the GPU's memory
+  0% matmul_add_3                   29 x 7.49 µs  Too short: starting it takes about as long as running it
+  0% mul_mean_etc_mul_2             30 x 5.08 µs  Too short: starting it takes about as long as running it
+  0% matmul                         30 x 5.08 µs  Too short: starting it takes about as long as running it
+  0% matmul_write_values            30 x 4.99 µs  Too short: starting it takes about as long as running it
+  0% matmul_2                       30 x 4.98 µs  Too short: starting it takes about as long as running it
+  0% mul_mean_etc_mul_3             29 x 5.09 µs  Too short: starting it takes about as long as running it
+  0% matmul_mul_where_x4            30 x 4.84 µs  Too short: starting it takes about as long as running it
+  0% softmax                        30 x 4.28 µs  Too short: starting it takes about as long as running it
+  0% matmul_mul_where               30 x 3.06 µs  Too short: starting it takes about as long as running it
+     and 7 more
+
+Fix first (about how much of the whole run this costs):
+ 23% The GPU has nothing to do 23% of the time
+     60% of that time goes to copying.
+     Copy less often and more at once, and use pinned memory (cudaMallocHost).
+ 18% Copies between CPU and GPU use ordinary memory
+     395 copies take 18% of the time.
+     Use pinned memory (cudaMallocHost). The driver then does not have to copy everything twice.
+
+8.0K	compare_ncu.json
+11M	compiler
+2.3M	compiler_one
+240K	fixed
+876K	fluid_fused
+876K	fluid_fused_aos
+2.2M	fluid_naive
+532K	fluid_twostep
+660K	llm_fast
+13M	llm_first
+564K	slow
