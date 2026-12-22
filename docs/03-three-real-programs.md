@@ -25,9 +25,17 @@ The kernels in `slow.cu` were written to be slow. These three programs were writ
 
 **Fast version:** one kernel, `compute_token`, does everything for a token and takes 95% of the time. The engine's documentation tried three ideas about where the time goes, rejected all of them and left the question open. The profiler gives an answer: **58% of the time, the threads wait at a barrier.**
 
-The first of the three ideas was the barrier, and a test had shown that an empty one takes 1 microsecond, about 8% in total. Both numbers can be right. The test measured what a barrier costs when everyone arrives together. In the real kernel they do not. A table with 576 rows keeps 18 of the 40 blocks busy and the other 22 wait. When the threads add up their parts, half of them stop after each round. So the time is lost because the work is uneven, and not because barriers are slow.
+The first of the three ideas was the barrier, and a test had shown that an empty one takes 1 microsecond, about 8% in total. Both numbers can be right. The test measured what a barrier costs when everyone arrives together. In the real kernel they do not, because the work is uneven.
 
-This does not say how to fix it. Smaller pieces of work would be more even, and they were tried: they were slower.
+**What came of it:** the profiler shows where threads wait, but not who they wait for. A guess was that tables with 576 rows keep only 18 of 40 blocks busy. Dividing the rows evenly brought 6% at most. Reading the clock at each step of the kernel then showed the main cause: only 9 of the 40 blocks calculated attention, and the others waited. Adding up numbers within a block, with a barrier after each of 10 rounds, was the second. With both repaired, and the weights requested a little earlier:
+
+| Under the profiler | Before | After |
+|---|---:|---:|
+| Time for one token | 2.04 ms | 1.47 ms |
+| Waiting at a barrier | 58% | 37% |
+| Memory busy | 35% | 44% |
+
+Without the profiler, the engine went from 525 to 650 tokens per second. The engine's [part 8](https://github.com/anshumann7773/cuda-llm-engine/blob/main/docs/08-finding-the-lost-time.md) tells the whole story.
 
 ## The compiler
 
@@ -40,7 +48,7 @@ This does not say how to fix it. Smaller pieces of work would be more even, and 
 | GPU without work | 28% | 23% |
 
 - **Many kernels:** most run for 2 to 7 microseconds, which is about as long as starting one takes. That is the reason for the version with one.
-- **One kernel:** threads spend 59% of their time waiting for data, but the memory is only 49% busy. Each quarter of a processor has 4 groups of threads. The language model's own kernel has 8. More threads would keep more requests on the way. That is the next thing to try, and it is not tested yet.
+- **One kernel:** threads spend 59% of their time waiting for data, but the memory is only 49% busy. Each quarter of a processor has 4 groups of threads. The language model's own kernel has 8. So there are few requests on the way. Clock readings inside the kernel later showed one cause: the processors were busy only 47% of the time, partly because all small steps started at the same block.
 
 Copies look important in the last two programs (16% to 18%). Most of this is loading the model at the start. In a longer run, the share would be smaller.
 
@@ -48,6 +56,7 @@ Copies look important in the last two programs (16% to 18%). Most of this is loa
 
 - The first version called the fluid simulator's kernels "too short", although they run for 200 microseconds. See [how long does it take to start a kernel](02-how-it-explains.md#how-long-does-it-take-to-start-a-kernel).
 - `matmul` runs with many different sizes. Taking them together hid that only the small ones have too few blocks. Now each size has its own line.
+- Inside one large kernel, the profiler finds the lines where threads wait, but not which block is late. Measuring the time of each step inside the kernel is still needed.
 - The rules look at each kernel alone. They cannot say "join these kernels". A person has to see that in a list of 20 short ones.
 
 ## Questions

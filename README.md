@@ -36,7 +36,7 @@ It also writes a page with the timeline, all measurements and the slowest source
 | `memory_speed` | Limited by the memory's speed | | | |
 | `arithmetic` | Limited by calculating | | | |
 
-The last two already use the hardware well, so there is nothing to repair. All 12 reasons are right. That is less than it sounds: the rules were improved on these same kernels until they were. The [three real programs](docs/03-three-real-programs.md) are the harder test.
+The last two already use the hardware well, so there is nothing to repair. All 12 reasons are right. That is less than it sounds: the rules were improved on these same kernels until they were. The [three real programs](docs/03-three-real-programs.md) are the harder test. In one of them, a language model engine, the profiler's hint led to a version that writes 650 instead of 525 tokens per second.
 
 ## Are the numbers right?
 
