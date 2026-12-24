@@ -43,7 +43,15 @@ set -e
 cd /content/cuda-profiler
 python -m profiler run --out profile_fixed -- build/fixed > /dev/null
 python -m profiler compare profile_slow profile_fixed"""),
-    ("markdown", "## 5. Compare the counters with NVIDIA's own tool"),
+    ("markdown", """## 5. Kernels that the rules were not tuned on
+
+The expected reasons are written in `examples/unseen.cu`."""),
+    ("code", """%%bash
+set -e
+cd /content/cuda-profiler
+python -m profiler run --out profile_unseen -- build/unseen > /dev/null
+python tools/check_reasons.py profile_unseen examples/unseen.cu"""),
+    ("markdown", "## 6. Compare the counters with NVIDIA's own tool"),
     ("code", """%%bash
 set -e
 cd /content/cuda-profiler

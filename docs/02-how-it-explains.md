@@ -33,9 +33,15 @@ This is an estimate and not a promise. The gain can be smaller, because the next
 
 The GPU's names for waiting are not always clear. `long_scoreboard` stands for waiting for memory, but on a T4 also for waiting for double precision, which has very few units there. The first version told a kernel full of double precision to fix its memory access. Now the rule first checks that the kernel uses memory at all.
 
+The same happened with the number of threads that take part in an instruction. There are two such counters. One leaves out only the threads that are on another path. The other, with `pred_on` in its name, also leaves out threads for which just this one instruction is switched off. The compiler does that for a short `if`, and it costs almost nothing. With the second counter, a kernel full of square roots looked as if its threads went different ways. The profiler now uses the first one.
+
 ## How long does it take to start a kernel?
 
 A kernel is too short if starting it takes about as long as running it. The first version used the middle one of all start times. In the fluid simulator that gave far too much, because the CPU was much faster than the GPU. Once enough kernels are waiting in line, each new start has to wait until one is finished. The profiler now uses a fast start, the one that 10% are faster than.
+
+## When a number is missing
+
+A rule that needs a missing number stays silent. That is dangerous, because no reason looks the same as no problem. So the report names every counter that the GPU does not have, and says how many measurements were lost because there was no room for them.
 
 ## The time between kernels
 

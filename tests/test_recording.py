@@ -1,4 +1,4 @@
-"""Explains a real recording of examples/slow.cu from a Tesla T4. No GPU needed."""
+"""Explains real recordings from a Tesla T4: examples/slow.cu and unseen.cu. No GPU needed."""
 from pathlib import Path
 
 import pytest
@@ -7,6 +7,7 @@ from profiler.explain import explain, waiting
 from profiler.load import load
 from profiler.report import as_page, as_text, compare
 from profiler.timeline import timeline
+from tools.check_reasons import expected_reasons
 
 DATA = Path(__file__).parent / "data"
 
@@ -60,3 +61,13 @@ def test_reports_name_every_kernel(recording):
 def test_compare_with_itself(recording):
     rows = compare(recording, recording).splitlines()[1:]
     assert len(rows) == len(KNOWN) and all(" 1.0x" in row for row in rows)
+
+
+def test_unseen_kernels():
+    """The README says 14 of 15, and which one is wrong."""
+    source = Path(__file__).parents[1] / "examples" / "unseen.cu"
+    expected = expected_reasons(source.read_text())
+    recording = load(DATA / "unseen_t4")
+    wrong = [kernel.name for kernel in recording.kernels
+             if not explain(kernel, recording)[0].title.startswith(expected[kernel.name])]
+    assert len(recording.kernels) == 15 and wrong == ["sort_in_blocks"]

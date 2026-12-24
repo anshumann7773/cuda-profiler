@@ -39,9 +39,11 @@ class Facts:
         raise AttributeError(name)
 
 
-# What the GPU's names for waiting mean. "selected" and "not_selected" are no waiting:
-# the warp was started, or was ready but another one was started instead.
+# What the GPU's names for waiting mean. The first two are no real waiting: the warp was
+# started, or was ready but another one was started instead.
 WAITING = {
+    "selected": "nothing: it runs",
+    "not_selected": "its turn",
     "long_scoreboard": "an answer from memory",
     "lg_throttle": "room for more requests to memory",
     "short_scoreboard": "shared memory or a special function",
@@ -264,7 +266,7 @@ def explain(kernel, recording):
         return found
     if not kernel.counters:
         return [Reason("Not measured", "This kernel has no hardware counters.", "")]
-    top = next((name for name in f.waiting if name in WAITING), None)
+    top = next((name for name in f.waiting if name in WAITING and not name.endswith("selected")), None)
     return [Reason("No single reason stands out",
                    f"Warps wait mostly for {WAITING[top]}." if top else "", "")]
 
@@ -301,4 +303,12 @@ def explain_program(line, recording):
                 "The GPU lowers its clock",
                 f"It runs at {percent(speed)} of its highest speed because of its {' and '.join(causes)} limit.",
                 "Expect timings to vary. Compare versions in the same session, one after the other."))
+    if recording.missing:
+        short = {metric: name for name, metric in METRICS.items()}
+        names = ", ".join(short.get(metric, metric) for metric in recording.missing)
+        found.append(Reason("This GPU does not have every counter", f"Missing: {names}.",
+                            "Reasons that need them cannot be found."))
+    if recording.lost:
+        found.append(Reason("Some measurements were lost", f"There was no room for {recording.lost:,} of them.",
+                            "Profile a shorter run to get all of them."))
     return found

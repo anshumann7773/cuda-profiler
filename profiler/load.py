@@ -35,6 +35,7 @@ class Recording:
     calls: list              # CUDA functions the CPU called
     clocks: list
     missing: list            # metrics this GPU does not have
+    lost: int                # records and samples that CUPTI had no room for
     sources: dict            # file -> its lines
 
     @property
@@ -104,7 +105,7 @@ def load(folder):
     for line in read(folder, "trace"):
         trace[line["type"]].append(line)
     if not trace["kernel"]:
-        raise SystemExit(f"No kernels were recorded in {folder}")
+        raise SystemExit(f"No kernels were recorded in {folder}. The run \"trace\" is always needed.")
 
     kernels = {}
     for launch in trace["kernel"]:
@@ -120,10 +121,13 @@ def load(folder):
             if key in kernels:
                 kernels[key].counters.append(line)
 
+    lost = sum(line["records"] for line in trace["lost"])
     samples = defaultdict(list)
     for line in read(folder, "samples"):
         if line["type"] == "samples":
             samples[short_name(line["name"])].append(line)
+        elif line["type"] == "sampling":
+            lost += line["dropped"]
     names = Counter(kernel.name for kernel in kernels.values())
     for kernel in kernels.values():
         kernel.samples = samples[kernel.name]
@@ -135,4 +139,4 @@ def load(folder):
         gpu=trace["gpu"][0] if trace["gpu"] else {},
         kernels=sorted(kernels.values(), key=lambda kernel: -kernel.nanoseconds),
         copies=trace["copy"] + trace["memset"], calls=trace["call"], clocks=read_clock(folder),
-        missing=missing, sources=json.loads(sources.read_text()) if sources.exists() else {})
+        missing=missing, lost=lost, sources=json.loads(sources.read_text()) if sources.exists() else {})

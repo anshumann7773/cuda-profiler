@@ -1,0 +1,31 @@
+Tesla T4: 1.73 s, busy 91% of the time, 1,112 kernel launches
+
+ 74% own_tables             8 x 142 ms   Out of registers: threads keep their variables in slow memory
+ 10% sparse_gather          8 x 18.6 ms  Scattered memory access: most of what is fetched is never used
+  3% sort_in_blocks         8 x 5.56 ms  Threads of a warp do different things
+  3% lists                  8 x 4.92 ms  Uneven blocks: a few take much longer than the rest
+  2% short_chains           8 x 4.48 ms  Waiting for single answers from memory, while the memory itself has time
+  2% count_values           8 x 4.19 ms  Atomic operations on one address: threads have to take turns
+  1% random_numbers         8 x 2.85 ms  Limited by calculating: integer calculations
+  1% inverse_roots          8 x 2.47 ms  Limited by calculating: special functions and conversions
+  1% table_lookups          8 x 1.86 ms  Limited by the first cache and shared memory
+  1% heavier_particles      8 x 1.11 ms  Scattered memory access: most of what is fetched is never used
+  1% blur                   8 x 1.09 ms  Limited by the speed of the GPU's memory
+  0% collatz                8 x 774 µs   Threads of a warp do different things
+  0% eight_rows             8 x 720 µs   Too few blocks: most of the GPU has nothing to do
+  0% add_up_cells           8 x 677 µs   Many small loads: the same data is fetched again and again
+  0% add_short_vectors  1,000 x 1.38 µs  Too short: starting it takes about as long as running it
+
+Note: The GPU lowers its clock. It runs at 80% of its highest speed because of its power limit. Expect timings to vary. Compare versions in the same session, one after the other.
+
+Fix first (about how much of the whole run this costs):
+ 66% own_tables: Out of registers: threads keep their variables in slow memory
+     100% of the memory traffic is the threads' own stack.
+     Use smaller local arrays, or shared memory for them.
+  4% sparse_gather: Scattered memory access: most of what is fetched is never used
+     Threads use 36% of the bytes that they make the memory move.
+     Let neighbouring threads read neighbouring addresses, for example one array per field instead of an array of structs.
+  2% lists: Uneven blocks: a few take much longer than the rest
+     On average, a processor worked for 9% of the kernel's time. The launch has 100 blocks for 40 processors.
+     Give every block about the same amount of work.
+

@@ -150,11 +150,11 @@ def draw_kernel(kernel, recording, line):
         f"<span>{escape(reason.advice)}</span></li>" for reason in reasons)
     busy = "".join(bar(label, counters[name] / 100, f"{counters[name]:.0f}%")
                    for name, label in METERS if counters.get(name) is not None)
-    waits = "".join(bar(WAITING.get(name, {"selected": "nothing: it runs", "not_selected": "its turn"}.get(name, name)),
+    waits = "".join(bar(WAITING.get(name, name),
                         part, percent(part)) for name, part in list(stalls.items())[:6] if part >= 0.01)
     rows = "".join(
         f"<tr><td>{percent(part)}</td><td>{escape(Path(file).name)}:{number}</td>"
-        f"<td><code>{escape(source(recording, file, number))}</code></td><td>{escape(WAITING.get(reason, 'nothing: it runs'))}</td></tr>"
+        f"<td><code>{escape(source(recording, file, number))}</code></td><td>{escape(WAITING.get(reason, reason))}</td></tr>"
         for file, number, part, reason in places if part >= 0.01)
     launch = kernel.launches[0]
     size = "{:,} x {:,} x {:,} blocks of {:,} x {:,} x {:,} threads".format(*launch["grid"], *launch["block"])

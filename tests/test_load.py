@@ -5,7 +5,9 @@ import sys
 import pytest
 
 from profiler import record as recorder
-from profiler.load import read, read_clock
+from profiler.load import load, read, read_clock
+from profiler.metrics import METRICS
+from profiler.report import as_text
 
 
 def clock(tmp_path, *rows):
@@ -36,3 +38,32 @@ def test_a_new_recording_replaces_a_compressed_one(tmp_path, monkeypatch):
     monkeypatch.setattr(recorder, "CLOCK_QUERY", ["no-such-program"])
     recorder.record([sys.executable, "-c", program], tmp_path, ["trace"])
     assert [line["type"] for line in read(tmp_path, "trace")] == ["new"]
+
+
+def write(folder, mode, *lines):
+    (folder / f"{mode}.1.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
+
+
+KERNEL = {"type": "kernel", "name": "add(float*)", "start": 0, "end": 1000, "grid": [4, 1, 1],
+          "block": [256, 1, 1], "registers": 8}
+
+
+def test_the_report_says_what_could_not_be_measured(tmp_path):
+    write(tmp_path, "trace", KERNEL, {"type": "lost", "records": 40})
+    write(tmp_path, "counters", {"type": "missing", "metric": METRICS["memory_busy"]})
+    write(tmp_path, "samples", {"type": "sampling", "dropped": 2})
+    text = as_text(load(tmp_path))
+    assert "Missing: memory_busy." in text
+    assert "no room for 42 of them" in text
+
+
+def test_a_complete_recording_has_no_such_notes(tmp_path):
+    write(tmp_path, "trace", KERNEL)
+    write(tmp_path, "samples", {"type": "sampling", "dropped": 0})
+    assert "Note:" not in as_text(load(tmp_path))
+
+
+def test_without_a_trace_there_is_nothing_to_show(tmp_path):
+    write(tmp_path, "counters", {"type": "counting", "passes": 45})
+    with pytest.raises(SystemExit, match="trace"):
+        load(tmp_path)

@@ -70,9 +70,12 @@ void CUPTIAPI give_buffer(uint8_t** buffer, size_t* size, size_t* max_records) {
     *max_records = 0;
 }
 
-void CUPTIAPI take_buffer(CUcontext, uint32_t, uint8_t* buffer, size_t, size_t used) {
+void CUPTIAPI take_buffer(CUcontext context, uint32_t stream, uint8_t* buffer, size_t, size_t used) {
     CUpti_Activity* record = nullptr;
     while (cuptiActivityGetNextRecord(buffer, used, &record) == CUPTI_SUCCESS) write(record);
+    size_t dropped = 0;             // records that found no room in any buffer
+    if (cuptiActivityGetNumDroppedRecords(context, stream, &dropped) == CUPTI_SUCCESS && dropped)
+        Line(output, "lost").add("records", dropped);
     std::free(buffer);
 }
 

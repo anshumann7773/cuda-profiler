@@ -50,6 +50,8 @@ METRICS = {
     "warps_ready": "smsp__warps_eligible.avg.per_cycle_active",
     "issuing": "smsp__issue_active.avg.per_cycle_active",
     "instructions": "smsp__inst_executed.sum",
-    "threads_per_instruction": "smsp__thread_inst_executed_pred_on_per_inst_executed.ratio",
+    # There is also a "pred_on" version. It leaves out threads for which only this one
+    # instruction is switched off, although they are on the same path.
+    "threads_per_instruction": "smsp__thread_inst_executed_per_inst_executed.ratio",
 }
 WANTED = list(METRICS.values())

@@ -1,11 +1,11 @@
 kernel                          before     after   faster  expected  reason
-scattered_reads                 146 ms   8.71 ms    16.7x      2.5x  Scattered memory access: most of what is fetched is never used
-few_threads                    66.9 ms   10.1 ms     6.6x      9.9x  Too few blocks: most of the GPU has nothing to do
-double_precision               50.1 ms    1.1 ms    45.7x         -  Limited by calculating: double precision
-different_paths                43.7 ms   5.53 ms     7.9x     13.9x  Threads of a warp do different things
-big_local_array                38.1 ms    167 µs   228.6x     80.5x  Out of registers: threads keep their variables in slow memory
-many_barriers                  31.9 ms    1.1 ms    28.8x      2.1x  Threads wait for each other
-uneven_blocks                  29.4 ms    829 µs    35.5x     27.1x  Uneven blocks: a few take much longer than the rest
-small_loads                    6.87 ms   3.53 ms     1.9x         -  Many small loads: the same data is fetched again and again
-one_counter                    1.16 ms    622 µs     1.9x         -  Atomic operations on one address: threads have to take turns
-tiny                            586 µs   3.17 µs   185.1x         -  Too short: starting it takes about as long as running it
+scattered_reads                 146 ms   8.71 ms    16.8x      2.5x  Scattered memory access: most of what is fetched is never used
+few_threads                      67 ms   10.1 ms     6.6x     10.0x  Too few blocks: most of the GPU has nothing to do
+double_precision               46.3 ms   1.11 ms    41.6x         -  Limited by calculating: double precision
+different_paths                40.7 ms   5.55 ms     7.3x     13.1x  Threads of a warp do different things
+big_local_array                38.3 ms    167 µs   228.7x     82.4x  Out of registers: threads keep their variables in slow memory
+many_barriers                  29.8 ms   1.13 ms    26.4x      2.1x  Threads wait for each other
+uneven_blocks                  27.6 ms    849 µs    32.5x     27.1x  Uneven blocks: a few take much longer than the rest
+small_loads                    6.42 ms   3.55 ms     1.8x         -  Many small loads: the same data is fetched again and again
+one_counter                    1.08 ms    621 µs     1.7x         -  Atomic operations on one address: threads have to take turns
+tiny                            587 µs   3.17 µs   185.3x         -  Too short: starting it takes about as long as running it

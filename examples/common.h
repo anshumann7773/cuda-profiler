@@ -1,4 +1,4 @@
-// Shared by the two example programs.
+// Shared by the example programs.
 #pragma once
 #include <cuda_runtime.h>
 
