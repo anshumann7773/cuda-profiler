@@ -111,7 +111,7 @@ def stack(f):
 def one_atomic(f):
     total = f.atomics + f.atomics_returning
     most = max(f.atomics_most, f.atomics_returning_most)
-    if total and most > 0.5 * total and most > ATOMICS_PER_CYCLE * f.cycles_elapsed:
+    if f.cycles_elapsed and most > 0.5 * total and most > ATOMICS_PER_CYCLE * f.cycles_elapsed:
         return Reason(
             "Atomic operations on one address: threads have to take turns",
             f"{percent(most / total)} of the atomic operations went to the same part of the L2 cache, "

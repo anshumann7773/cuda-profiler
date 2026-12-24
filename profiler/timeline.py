@@ -50,17 +50,23 @@ def merge(spans):
 
 def explain_gaps(gaps, calls):
     """Splits every gap by what the CPU was doing in it."""
-    calls = sorted(calls, key=lambda call: call["start"])
-    starts = [call["start"] for call in calls]
+    # Several CPU threads can be inside CUDA at the same time. Every moment counts for the call
+    # that began first, so these pieces do not overlap.
+    pieces, until = [], 0
+    for call in sorted(calls, key=lambda call: call["start"]):
+        if call["end"] > until:
+            pieces.append((max(call["start"], until), call["end"], purpose(call["name"])))
+            until = call["end"]
+    starts = [piece[0] for piece in pieces]
     idle = defaultdict(int)
     for start, end in gaps:
         covered = start
-        # The call before the gap may still be running when the gap begins.
+        # The piece before the gap may still be going on when the gap begins.
         first = max(bisect.bisect_right(starts, start) - 1, 0)
-        for call in calls[first:bisect.bisect_left(starts, end)]:
-            begin, stop = max(call["start"], covered), min(call["end"], end)
+        for since, until, what in pieces[first:bisect.bisect_left(starts, end)]:
+            begin, stop = max(since, covered), min(until, end)
             if stop > begin:
-                idle[purpose(call["name"])] += stop - begin
+                idle[what] += stop - begin
                 idle[OWN_CODE] += begin - covered
                 covered = stop
         idle[OWN_CODE] += end - covered

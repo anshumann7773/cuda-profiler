@@ -50,7 +50,7 @@ def record(command, folder, modes=MODES):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     for mode in modes:
-        for old in folder.glob(f"{mode}.*.jsonl"):
+        for old in folder.glob(f"{mode}.*.jsonl*"):       # also compressed ones
             old.unlink()
         print(f"[profiler] run {modes.index(mode) + 1} of {len(modes)}: {mode}", file=sys.stderr)
         environment = os.environ | {

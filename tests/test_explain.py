@@ -55,3 +55,7 @@ def test_waiting_for_double_precision_is_not_waiting_for_memory():
 def test_missing_counters_count_as_zero():
     f = Facts({"memory_busy": None}, {}, 1e6, 6000, 100, 40)
     assert first(f) is None
+
+
+def test_atomics_without_a_cycle_counter():
+    assert explain.one_atomic(facts(atomics=9e5, atomics_most=8e5, cycles_elapsed=None)) is None

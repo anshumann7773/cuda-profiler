@@ -33,3 +33,9 @@ def test_short_name():
     assert short_name("matmul(float*, float const*, int)") == "matmul"
     assert short_name("void run<Op<(Kind)1>, float>(int)") == "run<Op<(Kind)1>, float>"
     assert short_name("(anonymous namespace)::norm(float*)") == "norm"
+
+
+def test_a_long_call_of_another_thread_still_counts():
+    # One thread waits for the GPU from 0 to 200, while another one frees memory from 50 to 60.
+    calls = [call("cudaDeviceSynchronize_v3020", 0, 200), call("cudaFree_v3020", 50, 60)]
+    assert explain_gaps([(100, 200)], calls) == {"waiting for the GPU": 100}

@@ -74,7 +74,8 @@ def read(folder, mode):
 
 
 # Bits that nvidia-smi sets while the GPU is slowed down, and which limit it has reached.
-CAUSES = {0x04: "power", 0x08: "hardware", 0x20: "temperature", 0x40: "temperature", 0x80: "power"}
+# 0x08 comes together with 0x40 or 0x80, which say more, so it is the last one to look at.
+CAUSES = {0x04: "power", 0x20: "temperature", 0x40: "temperature", 0x80: "power", 0x08: "hardware"}
 
 
 def read_clock(folder):
@@ -84,11 +85,15 @@ def read_clock(folder):
     clocks = []
     for row in csv.reader(path.read_text().splitlines()):
         try:
-            mhz, most, watts, bits = float(row[0]), float(row[1]), float(row[2]), int(row[3], 16)
+            mhz, most, bits = float(row[0]), float(row[1]), int(row[3], 16)
         except (ValueError, IndexError):
             continue                        # the last line can be cut off
         if bits & 1:
             continue                        # the GPU had nothing to do
+        try:
+            watts = float(row[2])
+        except ValueError:
+            watts = None                    # many laptop GPUs cannot measure it
         clocks.append({"mhz": mhz, "most": most, "watts": watts,
                        "cause": next((cause for bit, cause in CAUSES.items() if bits & bit), None)})
     return clocks
