@@ -80,4 +80,4 @@ Compile your program with `-lineinfo` to see source lines. It runs three times a
 - One GPU per program.
 - The thresholds in the rules are choices that worked on these examples, not laws.
 
-Built with an AI assistant (Claude). All speeds were measured on Colab's Tesla T4.
+I built this project with the help of an AI coding assistant. All speeds were measured on Colab's Tesla T4.
